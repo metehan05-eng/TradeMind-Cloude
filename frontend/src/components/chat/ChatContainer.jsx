@@ -20,37 +20,38 @@ const INITIAL_MESSAGES = [
   {
     id: 1,
     sender: 'bot',
-    text: "Welcome to **TradeMind AI** — your intelligent, conversational trading & global market copilot.\n\nI can analyze live equity & crypto charts, manage multi-asset portfolios, simulate supply chain stress scenarios, and identify cross-border arbitrage opportunities directly in this workspace. How can I assist your trading operations today?",
+    text: "Welcome to **TradeMind AI** — ihracatçı KOBİ'ler ve dış ticaret profesyonelleri için geliştirilmiş akıllı ticaret, nakit akışı ve gümrük uyum asistanınız.\n\n30 günlük nakit akışınızı izleyebilir, gümrük & vergi maliyetlerini hesaplayabilir, AB CBAM karbon uyumluluğunu kontrol edebilir ve ticari teklif belgelerinizi anında hazırlayabilirsiniz.",
     timestamp: 'Just now'
   },
   {
     id: 2,
     sender: 'bot',
-    text: "Here is your consolidated real-time portfolio snapshot across equities, crypto, commodities, and treasury reserves:",
-    widgetType: 'portfolio',
+    text: "İşte 30 günlük tahmini ihracat nakit akışınız, bekleyen tahsilatlarınız ve döviz kuru risk özetiniz:",
+    widgetType: 'trade_overview',
     widgetData: {
-      totalValue: 148520.50,
-      dailyPnL: 3410.25,
-      dailyPnLPercent: 2.35,
-      cashBalance: 24500.00,
-      riskScore: 'Moderate / Balanced'
+      expectedCashInflow: 125000,
+      pendingReceivables: 45000,
+      pendingNote: 'Vadesi yaklaşan',
+      estimatedExportCosts: 32000,
+      costsNote: 'Gümrük + Lojistik + Vergi',
+      fxWarning: "EUR/TRY kurundaki %2'lik düşüş, tahmini kâr marjınızı %0.8 etkileyebilir.",
+      netProjectedMargin: '+$93,000 Net Pozisyon'
     },
     timestamp: 'Just now'
   }
 ];
 
 const QUICK_PROMPTS = [
-  { label: '📊 Analyze NVDA Chart', prompt: 'Show me technical chart and indicators for NVDA' },
-  { label: '💼 Show My Portfolio', prompt: 'Show my portfolio' },
-  { label: '📋 Live Watchlist', prompt: 'Show my watchlist' },
-  { label: '⚡ Crisis Stress Test', prompt: 'Simulate supply chain crisis and Suez disruption' },
-  { label: '🚢 Detect Arbitrage', prompt: 'Find cross-border arbitrage opportunities' }
+  { label: '💰 Nakit Akışı Özeti', prompt: 'Bu ayki nakit akışımı özetle' },
+  { label: '🛃 Gümrük & Vergi Hesapla', prompt: "Almanya'ya 100 adet ürün ihraç etmenin maliyeti ne?" },
+  { label: '🌿 CBAM Raporu', prompt: 'CBAM raporum hazır mı?' },
+  { label: '✉️ Fiyat Teklifi Yaz', prompt: 'Müşterime fiyat teklifi e-postası yaz' }
 ];
 
 const AI_ROUTERS = [
   { id: 'gemini-2.5-flash', name: 'TradeMind Fast (Flash)', badge: 'Low Latency' },
   { id: 'gemini-2.5-pro', name: 'TradeMind Ultra (Pro)', badge: 'Deep Reasoning' },
-  { id: 'macro-quant', name: 'Macro Quant Router', badge: 'Multi-Asset' }
+  { id: 'trade-compliance', name: 'Customs & FX Router', badge: 'Trade Specialist' }
 ];
 
 const ChatContainer = () => {
@@ -72,16 +73,51 @@ const ChatContainer = () => {
   const parseGenerativeIntent = (prompt) => {
     const lower = prompt.toLowerCase();
 
-    if (lower.includes('portfolio') || lower.includes('cüzdan') || lower.includes('bakiye')) {
+    if (
+      lower.includes('trade financial') ||
+      lower.includes('nakit akış') ||
+      lower.includes('cash flow') ||
+      lower.includes('overview') ||
+      lower.includes('portfolio') ||
+      lower.includes('cüzdan') ||
+      lower.includes('bakiye')
+    ) {
       return {
-        text: "I've pulled your live asset distribution and risk profile from your connected accounts. Your net portfolio return is up +2.35% over the last 24 hours:",
-        widgetType: 'portfolio',
+        text: "30 günlük güncel ihracat nakit akışı, bekleyen tahsilatlar ve kur riski özetiniz:",
+        widgetType: 'trade_overview',
         widgetData: {
-          totalValue: 148520.50,
-          dailyPnL: 3410.25,
-          dailyPnLPercent: 2.35,
-          cashBalance: 24500.00
+          expectedCashInflow: 125000,
+          pendingReceivables: 45000,
+          pendingNote: 'Vadesi yaklaşan',
+          estimatedExportCosts: 32000,
+          costsNote: 'Gümrük + Lojistik + Vergi',
+          fxWarning: "EUR/TRY kurundaki %2'lik düşüş, tahmini kâr marjınızı %0.8 etkileyebilir.",
+          netProjectedMargin: '+$93,000 Net Pozisyon'
         }
+      };
+    }
+
+    if (lower.includes('risk analiz') || lower.includes('eur/try')) {
+      return {
+        text: "📊 **AI Kur & Nakit Akışı Risk Analizi:**\n\n• **EUR/TRY Senaryosu (%2 Düşüş):** Beklenen €38,000 tahsilatta yaklaşık **₺28,050** kur farkı kaybı oluşabilir (kâr marjına etkisi: **-%0.8**).\n• **Önerilen Aksiyon:** Önümüzdeki 30 günlük EUR alacakların %50'si için forward kur sabitlemesi veya EUR bazlı tedarikçi ödemesiyle doğal hedge (natural hedge) uygulamanız önerilir."
+      };
+    }
+
+    if (lower.includes('gümrük') || lower.includes('ihraç') || lower.includes('almanya') || lower.includes('maliyet') || lower.includes('vergi')) {
+      return {
+        text: "🛃 **Gümrük & Vergi Hesaplama Özeti:**\n\nElbette, **Almanya**'ya **Tekstil** ihracatı (GTİP: 6204.62.00 • 500 adet • Birim: $25 • 350 kg) için hesaplama detayları:\n\n• **Gümrük Vergisi:** %12 ($1,643)\n• **KDV / VAT:** %19 ($2,913)\n• **Tahmini Navlun Maliyeti:** $1,190\n• **Toplam İthalat Maliyeti:** **$18,246**\n• **Önerilen Satış Fiyatı (%20 Kâr Marjı ile):** **$21,895** (Birim: $43.79)\n\nSol menüdeki **Customs Calculator** sekmesinden farklı ülke, kategori ve miktarlarla anlık simülasyon yapabilirsiniz."
+      };
+    }
+
+    if (lower.includes('cbam') || lower.includes('karbon')) {
+      return {
+        text: "🌿 **AB CBAM (Sınırda Karbon Düzenleme Mekanizması) Özeti:**\n\nAB CBAM, Demir-Çelik, Çimento, Alüminyum, Gübre, Elektrik ve Hidrojen sektörlerindeki ihracatçılar için **2026 itibarıyla zorunlu** hale gelen sınırda karbon vergisi beyan sistemidir.\n\n• **Örnek Hesaplama (Demir-Çelik • 120 ton CO2e):**\n  - **Tahmini CBAM Maliyeti:** **€8,208**\n  - **Uyum Durumu:** 🔴 Kırmızı (Belge eksik — gömülü emisyon doğrulama beyanı ve tesis sertifikası yüklenmeli)\n\nDetaylı hesaplama ve rapor talebi için sol menüdeki **Trade Compliance & CBAM** panelini kullanabilirsiniz."
+      };
+    }
+
+    if (lower.includes('teklif') || lower.includes('e-posta') || lower.includes('belge')) {
+      return {
+        text: "✉️ **Taslak Fiyat Teklifi E-postası (CIF Hamburg):**\n\n**Konu:** Export Quotation – 100 Units (CIF Hamburg / Incoterms 2020)\n\nSayın [Müşteri Adı],\n\nTalebinize istinaden 100 adet ürünümüz için **CIF Hamburg** teslim şekliyle birim fiyatımız **$480.00**, toplam teklif tutarımız **$48,000.00** olarak hazırlanmıştır. ATR.1 dolaşım belgesi kapsamında AB gümrük vergisi %0 uygulanacaktır. Teslim süresi sipariş onayından itibaren 14 iş günüdür.\n\nSaygılarımızla,\nTradeMind İhracat Ekibi"
       };
     }
 
@@ -276,7 +312,7 @@ const ChatContainer = () => {
               TradeMind AI Copilot
               <span className="live-pill">v2.5 Hybrid</span>
             </div>
-            <span className="chat-bot-status">Autonomous Financial & Trading Agent</span>
+            <span className="chat-bot-status">Autonomous International Trade &amp; Compliance Agent</span>
           </div>
         </div>
 
@@ -376,7 +412,7 @@ const ChatContainer = () => {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask TradeMind: 'Show my portfolio', 'Chart NVDA', 'Run Suez crisis simulation'..."
+            placeholder="Ask TradeMind: 'Bu ayki nakit akışımı özetle', 'Almanya'ya 100 adet ürün ihraç etmenin maliyeti ne?', 'CBAM raporum hazır mı?', 'Müşterime fiyat teklifi e-postası yaz'..."
             className="composer-textarea"
           />
 

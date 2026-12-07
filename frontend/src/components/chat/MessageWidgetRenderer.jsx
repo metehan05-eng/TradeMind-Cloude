@@ -1,5 +1,5 @@
 import React from 'react';
-import PortfolioCard from './generative/PortfolioCard';
+import TradeFinancialOverviewCard from './generative/TradeFinancialOverviewCard';
 import TickerChartCard from './generative/TickerChartCard';
 import WatchlistWidget from './generative/WatchlistWidget';
 import CrisisScenarioCard from './generative/CrisisScenarioCard';
@@ -13,9 +13,10 @@ const MessageWidgetRenderer = ({ widgetType, widgetData }) => {
   if (!widgetType) return null;
 
   switch (widgetType) {
+    case 'trade_overview':
     case 'portfolio':
     case 'portfolio_card':
-      return <PortfolioCard data={widgetData} />;
+      return <TradeFinancialOverviewCard data={widgetData} />;
 
     case 'ticker_chart':
     case 'chart':

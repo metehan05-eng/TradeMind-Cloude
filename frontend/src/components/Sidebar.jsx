@@ -1,35 +1,32 @@
-import React from 'react';
-import { 
-  MessageSquare, 
-  Wallet, 
-  TrendingUp, 
-  BookmarkCheck, 
-  Package, 
-  Ship, 
-  Scale, 
-  Leaf, 
-  Settings as SettingsIcon, 
-  Plus, 
+import React, { useState } from 'react';
+import {
+  LayoutDashboard,
+  Wallet,
+  Calculator,
+  Leaf,
+  FileText,
+  Globe2,
+  Settings as SettingsIcon,
+  Plus,
   Sparkles,
-  Bot,
-  Zap,
-  Activity
+  Ship
 } from 'lucide-react';
 
 const Sidebar = ({ activeMenu, setActiveMenu }) => {
+  const [activeNavId, setActiveNavId] = useState('trade_dashboard');
+
   const quickActions = [
-    { id: 'chat', label: 'AI Workspace Chat', icon: <MessageSquare size={18} /> },
-    { id: 'portfolio_prompt', label: 'Portfolio Analytics', icon: <Wallet size={18} />, prompt: 'Show my portfolio' },
-    { id: 'watchlist_prompt', label: 'Live Watchlist', icon: <BookmarkCheck size={18} />, prompt: 'Show my watchlist' },
-    { id: 'chart_prompt', label: 'Technical Charts', icon: <TrendingUp size={18} />, prompt: 'Show me technical chart and indicators for NVDA' },
-    { id: 'crisis_prompt', label: 'Crisis Simulator', icon: <Package size={18} />, prompt: 'Simulate supply chain crisis and Suez disruption' },
-    { id: 'arbitrage_prompt', label: 'Arbitrage Detector', icon: <Ship size={18} />, prompt: 'Find cross-border arbitrage opportunities' },
-    { id: 'legal_prompt', label: 'Legal Shield & WTO', icon: <Scale size={18} />, prompt: 'Review Incoterms and customs compliance requirements' },
-    { id: 'green_prompt', label: 'CBAM & Green Trade', icon: <Leaf size={18} />, prompt: 'Analyze EU CBAM carbon taxation on imports' },
+    { id: 'trade_dashboard', label: 'Trade Dashboard', icon: <LayoutDashboard size={18} />, targetMenu: 'chat' },
+    { id: 'cash_flow', label: 'Cash Flow Forecast', icon: <Wallet size={18} />, targetMenu: 'chat', prompt: 'Bu ayki nakit akışımı özetle' },
+    { id: 'customs_duty', label: 'Customs Calculator', icon: <Calculator size={18} />, targetMenu: 'customs_duty' },
+    { id: 'trade_cbam', label: 'Trade Compliance & CBAM', icon: <Leaf size={18} />, targetMenu: 'trade_cbam' },
+    { id: 'doc_assistant', label: 'Document Assistant', icon: <FileText size={18} />, targetMenu: 'chat', prompt: 'Müşterime fiyat teklifi e-postası yaz' },
+    { id: 'market_barometer', label: 'Market Barometer', icon: <Globe2 size={18} />, targetMenu: 'chat', prompt: 'Güncel döviz kurları, emtia ve lojistik endekslerini özetle' },
   ];
 
   const handleMenuClick = (item) => {
-    setActiveMenu('chat');
+    setActiveMenu(item.targetMenu || 'chat');
+    setActiveNavId(item.id);
     if (item.prompt) {
       window.dispatchEvent(new CustomEvent('send-chat-prompt', { detail: item.prompt }));
     }
@@ -40,11 +37,11 @@ const Sidebar = ({ activeMenu, setActiveMenu }) => {
       {/* Brand Header */}
       <div className="brand">
         <div className="brand-icon">
-          <TrendingUp size={22} />
+          <Ship size={22} />
         </div>
         <div>
           <div className="brand-text">TradeMind AI</div>
-          <span className="brand-sub">Conversational Trading</span>
+          <span className="brand-sub">Global Trade &amp; Export</span>
         </div>
       </div>
 
@@ -53,20 +50,26 @@ const Sidebar = ({ activeMenu, setActiveMenu }) => {
         className="new-chat-btn" 
         onClick={() => {
           setActiveMenu('chat');
+          setActiveNavId('trade_dashboard');
           window.location.reload(); // Quick reset
         }}
       >
         <Plus size={16} />
-        <span>New AI Session</span>
+        <span>New Trade Session</span>
       </button>
 
       {/* Navigation Section */}
-      <div className="nav-section-title">AI WORKSPACE CAPABILITIES</div>
+      <div className="nav-section-title">TRADE OPERATIONS</div>
       <ul className="nav-menu">
         {quickActions.map(item => (
           <li 
             key={item.id} 
-            className={`nav-item ${activeMenu === item.id || (activeMenu === 'chat' && item.id === 'chat') ? 'active' : ''}`}
+            className={`nav-item ${
+              (activeMenu === item.id) ||
+              (activeMenu === 'chat' && item.targetMenu === 'chat' && activeNavId === item.id)
+                ? 'active'
+                : ''
+            }`}
             onClick={() => handleMenuClick(item)}
           >
             {item.icon}
@@ -84,13 +87,13 @@ const Sidebar = ({ activeMenu, setActiveMenu }) => {
           </div>
           <Sparkles size={14} className="text-accent-blue" />
         </div>
-        <p className="status-desc">Autonomous Quant & Multimodal LLM active.</p>
+        <p className="status-desc">Trade, Customs &amp; CBAM Copilot active.</p>
       </div>
 
       {/* Bottom Settings Link */}
       <div className="sidebar-footer">
         <div 
-          className="nav-item settings-item"
+          className={`nav-item settings-item ${activeMenu === 'settings' ? 'active' : ''}`}
           onClick={() => setActiveMenu('settings')}
         >
           <SettingsIcon size={18} />
