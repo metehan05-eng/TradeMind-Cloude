@@ -3,21 +3,17 @@ import { ShieldCheck, ArrowRight, Copy, AlertTriangle, Loader } from 'lucide-rea
 import { api, storeSession } from '../lib/apiClient';
 
 const DemoConfirmPage = ({ onLoginSuccess }) => {
-  const [status, setStatus] = useState('loading');
+  const [token] = useState(() => new URLSearchParams(window.location.search).get('token'));
+  const [status, setStatus] = useState(() => (token ? 'loading' : 'error'));
   const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(() => (token ? null : 'Onay bağlantısı geçersiz: token bulunamadı.'));
 
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('token');
-    if (!token) {
-      setError('Onay bağlantısı geçersiz: token bulunamadı.');
-      setStatus('error');
-      return;
-    }
+    if (!token) return;
     api.demoConfirm(token)
       .then((provisioned) => { setResult(provisioned); setStatus('ready'); })
       .catch((err) => { setError(err.message); setStatus('error'); });
-  }, []);
+  }, [token]);
 
   const enterPanel = async () => {
     setStatus('loading');

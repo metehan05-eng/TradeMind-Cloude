@@ -7,7 +7,6 @@ const Arbitrage = () => {
     { id: 2, product: 'Organik Pamuk İpliği (Ton)', source: 'Hindistan (Mumbai)', sourcePrice: 1800, target: 'İtalya (Milano)', targetPrice: 2850, freight: 250, tax: 150, profit: 650, margin: '22%' },
     { id: 3, product: 'Güneş Paneli 400W (Konteyner)', source: 'Çin (Guangzhou)', sourcePrice: 15000, target: 'ABD (Kaliforniya)', targetPrice: 24000, freight: 3200, tax: 1800, profit: 4000, margin: '16%' }
   ]);
-  const [isRealData, setIsRealData] = useState(false);
 
   useEffect(() => {
     const fetchMarketData = async () => {
@@ -26,7 +25,6 @@ const Arbitrage = () => {
               profit: Math.round(item.profit * exchangeRate),
               note: 'Gerçek Kura Göre EUR Kârı'
            })));
-           setIsRealData(true);
         }
       } catch (err) {
         console.warn('AlphaVantage API bağlanırken hata:', err);

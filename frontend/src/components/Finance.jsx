@@ -5,19 +5,19 @@ import { supabase } from '../supabaseClient';
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#ec4899'];
 
+const defaultCashFlow = [
+  { name: 'Oca', gelir: 4000, gider: 2400 },
+  { name: 'Şub', gelir: 3000, gider: 1398 },
+  { name: 'Mar', gelir: 2000, gider: 9800 },
+  { name: 'Nis', gelir: 2780, gider: 3908 },
+  { name: 'May', gelir: 1890, gider: 4800 },
+  { name: 'Haz', gelir: 2390, gider: 3800 },
+  { name: 'Tem', gelir: 3490, gider: 4300 },
+];
+
 const Finance = () => {
   const [cashFlowData, setCashFlowData] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  const defaultCashFlow = [
-    { name: 'Oca', gelir: 4000, gider: 2400 },
-    { name: 'Şub', gelir: 3000, gider: 1398 },
-    { name: 'Mar', gelir: 2000, gider: 9800 },
-    { name: 'Nis', gelir: 2780, gider: 3908 },
-    { name: 'May', gelir: 1890, gider: 4800 },
-    { name: 'Haz', gelir: 2390, gider: 3800 },
-    { name: 'Tem', gelir: 3490, gider: 4300 },
-  ];
 
   const giderDagilimi = [
     { name: 'Lojistik', value: 35 },
@@ -52,7 +52,7 @@ const Finance = () => {
           }));
           setCashFlowData(formatted);
         }
-      } catch (err) {
+      } catch {
         setCashFlowData(defaultCashFlow);
       } finally {
         setLoading(false);

@@ -33,7 +33,7 @@ const Topnav = ({ user, onToggleRightPanel, isRightPanelOpen }) => {
           <div className="avatar">{initial}</div>
           <div className="user-meta">
             <span className="user-name">{accountName}</span>
-            <span className="user-tier">Quant VIP</span>
+            <span className="user-tier">{user?.role || 'Demo Modu'}</span>
           </div>
         </div>
       </div>

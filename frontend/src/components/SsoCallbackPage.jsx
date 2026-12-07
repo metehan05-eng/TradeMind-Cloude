@@ -3,19 +3,21 @@ import { ShieldCheck, AlertTriangle, Loader } from 'lucide-react';
 import { api, storeSession, clearSession } from '../lib/apiClient';
 
 const SsoCallbackPage = ({ onLoginSuccess }) => {
-  const [error, setError] = useState(null);
+  const [tokens] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      accessToken: params.get('accessToken'),
+      refreshToken: params.get('refreshToken')
+    };
+  });
+  const [error, setError] = useState(() =>
+    !tokens.accessToken || !tokens.refreshToken ? 'SSO oturum bilgisi eksik.' : null
+  );
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get('accessToken');
-    const refreshToken = params.get('refreshToken');
+    if (!tokens.accessToken || !tokens.refreshToken) return;
 
-    if (!accessToken || !refreshToken) {
-      setError('SSO oturum bilgisi eksik.');
-      return;
-    }
-
-    storeSession({ accessToken, refreshToken });
+    storeSession(tokens);
     api.me()
       .then((data) => {
         onLoginSuccess({ ...data.user, name: data.user.fullName, tenant: data.tenant, rbac: data.rbac });
@@ -24,7 +26,7 @@ const SsoCallbackPage = ({ onLoginSuccess }) => {
         clearSession();
         setError(err.message);
       });
-  }, [onLoginSuccess]);
+  }, [onLoginSuccess, tokens]);
 
   return (
     <div className="auth-container">

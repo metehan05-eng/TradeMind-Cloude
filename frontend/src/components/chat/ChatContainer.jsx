@@ -69,18 +69,6 @@ const ChatContainer = () => {
     scrollToBottom();
   }, [messages, isTyping]);
 
-  // Listen for global prompt triggers from widgets or sidebars
-  useEffect(() => {
-    const handleGlobalPrompt = (e) => {
-      if (e.detail) {
-        handleSendMessage(e.detail);
-      }
-    };
-
-    window.addEventListener('send-chat-prompt', handleGlobalPrompt);
-    return () => window.removeEventListener('send-chat-prompt', handleGlobalPrompt);
-  }, []);
-
   const parseGenerativeIntent = (prompt) => {
     const lower = prompt.toLowerCase();
 
@@ -229,7 +217,7 @@ const ChatContainer = () => {
       };
 
       setMessages(prev => [...prev, botMessage]);
-    } catch (err) {
+    } catch {
       // Fallback with rich Generative UI experience even if local backend is offline
       const botMessage = {
         id: Date.now() + 1,
@@ -246,6 +234,23 @@ const ChatContainer = () => {
       setIsTyping(false);
     }
   };
+
+  const handleSendMessageRef = useRef(handleSendMessage);
+  useEffect(() => {
+    handleSendMessageRef.current = handleSendMessage;
+  });
+
+  // Listen for global prompt triggers from widgets or sidebars
+  useEffect(() => {
+    const handleGlobalPrompt = (e) => {
+      if (e.detail) {
+        handleSendMessageRef.current(e.detail);
+      }
+    };
+
+    window.addEventListener('send-chat-prompt', handleGlobalPrompt);
+    return () => window.removeEventListener('send-chat-prompt', handleGlobalPrompt);
+  }, []);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {

@@ -44,7 +44,7 @@ const Chatbot = () => {
 
       const data = await res.json();
       setMessages(prev => [...prev, { id: Date.now() + 1, sender: 'bot', text: data.response }]);
-    } catch (err) {
+    } catch {
       setMessages(prev => [...prev, { id: Date.now() + 1, sender: 'bot', text: 'Backend sunucusuna ulaşılamadı. (Node.js kapalı olabilir)' }]);
     } finally {
       setIsTyping(false);

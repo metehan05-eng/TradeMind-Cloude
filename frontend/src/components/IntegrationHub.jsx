@@ -14,13 +14,12 @@ const IntegrationHub = () => {
   const [connections, setConnections] = useState([]);
   const [apiKeys, setApiKeys] = useState([]);
   const [channels, setChannels] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const hasToken = Boolean(getAccessToken());
+  const [loading, setLoading] = useState(hasToken);
   const [error, setError] = useState(null);
   const [newKey, setNewKey] = useState(null);
   const [keyForm, setKeyForm] = useState({ name: 'ERP Production Key', scopes: ['ingestion:write'] });
   const [channelForm, setChannelForm] = useState({ type: 'slack', label: 'Finance Alerts', endpoint: '', events: ['alert.arbitrage'] });
-
-  const hasToken = Boolean(getAccessToken());
 
   const load = useCallback(async () => {
     if (!hasToken) { setLoading(false); return; }
@@ -41,7 +40,26 @@ const IntegrationHub = () => {
     setLoading(false);
   }, [hasToken]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!hasToken) return;
+    let active = true;
+    Promise.allSettled([
+      api.providers(),
+      api.connections(),
+      api.apiKeys(),
+      api.notificationChannels()
+    ]).then((results) => {
+      if (!active) return;
+      if (results[0].status === 'fulfilled') setProviders(results[0].value);
+      if (results[1].status === 'fulfilled') setConnections(results[1].value);
+      if (results[2].status === 'fulfilled') setApiKeys(results[2].value);
+      if (results[3].status === 'fulfilled') setChannels(results[3].value);
+      const failure = results.find((result) => result.status === 'rejected');
+      if (failure) setError(failure.reason?.message || 'Entegrasyon verileri yüklenemedi.');
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, [hasToken]);
 
   const connect = async (provider) => {
     setError(null);
@@ -51,7 +69,7 @@ const IntegrationHub = () => {
         await api.connectSandbox(provider);
         await load();
       } else {
-        window.location.href = authorization.authorizationUrl;
+        window.location.assign(authorization.authorizationUrl);
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Bağlantı başlatılamadı.');

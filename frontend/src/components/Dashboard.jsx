@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   TrendingUp, TrendingDown, Activity, Brain, RefreshCw, AlertTriangle,
   Zap, X, BarChart2, ChevronRight, ChevronDown, ExternalLink, Clock,
@@ -8,10 +8,28 @@ import {
 } from 'lucide-react';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
-const fmt = (n, d = 2) => (n == null ? '—' : Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }));
 const fmtB = n => n >= 1e12 ? `$${(n / 1e12).toFixed(2)}T` : n >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : `$${(n / 1e6).toFixed(2)}M`;
 const now = () => new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const seeded = (seed, min, max) => { const x = Math.sin(seed) * 10000; return min + (x - Math.floor(x)) * (max - min); };
+
+const calcRSI = (closes, cur) => {
+  if (!closes || closes.length < 5) return 50;
+  const recent = [...closes.slice(-14), cur];
+  let g = 0, l = 0;
+  for (let i = 1; i < recent.length; i++) { const d = recent[i] - recent[i - 1]; if (d > 0) g += d; else l += Math.abs(d); }
+  if (l === 0) return 100;
+  return 100 - 100 / (1 + g / l);
+};
+
+const mockAsset = (item) => ({
+  symbol: item.symbol, name: item.name,
+  price: seeded(item.ticker.charCodeAt(0) * 17, 0.1, 70000),
+  change24h: seeded(item.ticker.charCodeAt(0) * 13, -8, 12),
+  volume: seeded(item.ticker.charCodeAt(0) * 7, 5e7, 5e9),
+  marketCap: item.mcap, rsi: seeded(item.ticker.charCodeAt(0) * 3, 35, 70),
+  trend: 'Neutral', support: 0, resistance: 0, aiScore: 55, signal: 'HOLD',
+  high24h: 0, low24h: 0,
+});
 
 // ─── Static Simulated Data ─────────────────────────────────────────────────
 const NEWS_DATA = [
@@ -97,7 +115,6 @@ const FearGauge = ({ value }) => {
   const r = 80; const cx = 100; const cy = 100;
   const circumference = Math.PI * r;
   const clamp = Math.max(0, Math.min(100, value));
-  const offset = circumference * (1 - clamp / 100);
   const getColor = v => v < 25 ? '#ef4444' : v < 45 ? '#f97316' : v < 55 ? '#eab308' : v < 75 ? '#84cc16' : '#10b981';
   const getLabel = v => v < 25 ? 'Extreme Fear' : v < 45 ? 'Fear' : v < 55 ? 'Neutral' : v < 75 ? 'Greed' : 'Extreme Greed';
   const color = getColor(clamp);
@@ -254,7 +271,6 @@ const Dashboard = () => {
   const [expandedNews, setExpandedNews] = useState(null);
   const [heatFilter, setHeatFilter] = useState('24H');
   const [fearValue] = useState(62);
-  const [activeTab, setActiveTab] = useState('chart');
   const [chartAsset, setChartAsset] = useState('BTC');
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -324,30 +340,14 @@ const Dashboard = () => {
     }
   }, []);
 
-  const calcRSI = (closes, cur) => {
-    if (!closes || closes.length < 5) return 50;
-    const recent = [...closes.slice(-14), cur];
-    let g = 0, l = 0;
-    for (let i = 1; i < recent.length; i++) { const d = recent[i] - recent[i - 1]; if (d > 0) g += d; else l += Math.abs(d); }
-    if (l === 0) return 100;
-    return 100 - 100 / (1 + g / l);
-  };
-
-  const mockAsset = (item) => ({
-    symbol: item.symbol, name: item.name,
-    price: seeded(item.ticker.charCodeAt(0) * 17, 0.1, 70000),
-    change24h: seeded(item.ticker.charCodeAt(0) * 13, -8, 12),
-    volume: seeded(item.ticker.charCodeAt(0) * 7, 5e7, 5e9),
-    marketCap: item.mcap, rsi: seeded(item.ticker.charCodeAt(0) * 3, 35, 70),
-    trend: 'Neutral', support: 0, resistance: 0, aiScore: 55, signal: 'HOLD',
-    high24h: 0, low24h: 0,
-  });
-
   useEffect(() => {
-    fetchCryptoData();
-    const interval = setInterval(() => { fetchCryptoData(); }, 30000);
-    return () => clearInterval(interval);
-  }, []);
+    const initTimer = setTimeout(() => { void fetchCryptoData(); }, 0);
+    const interval = setInterval(() => { void fetchCryptoData(); }, 30000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+    };
+  }, [fetchCryptoData]);
 
   const signalStyle = s => ({
     BUY: { bg: 'rgba(16,185,129,0.15)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)' },

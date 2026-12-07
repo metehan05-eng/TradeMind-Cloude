@@ -1,5 +1,45 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Bitcoin, TrendingUp, TrendingDown, Brain, RefreshCw, AlertTriangle, Zap, ExternalLink, ChevronRight, X, BarChart2, Activity } from 'lucide-react';
+
+const calculateRSI = (closes, currentPrice) => {
+  if (!closes || closes.length < 5) return 50;
+  const recent = [...closes.slice(-14), currentPrice];
+  let gains = 0, losses = 0;
+  for (let i = 1; i < recent.length; i++) {
+    const diff = recent[i] - recent[i - 1];
+    if (diff > 0) gains += diff;
+    else losses += Math.abs(diff);
+  }
+  if (losses === 0) return 100;
+  const rs = (gains / 14) / (losses / 14);
+  return 100 - (100 / (1 + rs));
+};
+
+const generateMockSingle = (symbol, name) => {
+  const basePrice = Math.random() * 500 + 10;
+  return {
+    symbol, name, price: basePrice, change24h: Math.random() * 6 - 3,
+    high24h: basePrice * 1.03, low24h: basePrice * 0.97, volume: 5000000, marketCap: 10,
+    indicators: { rsi: 48, trend: 'Nötr', signal: 'BEKLE', confidence: 'Orta' },
+    prediction: { score: 10, prediction: 'NÖTR', reasons: ['Piyasa dengeli'] }
+  };
+};
+
+const generateMockData = () => {
+  const list = [
+    { symbol: 'BTC', name: 'Bitcoin', price: 64920, change24h: 8.3 },
+    { symbol: 'ETH', name: 'Ethereum', price: 1947, change24h: 23.9 },
+    { symbol: 'SOL', name: 'Solana', price: 76.5, change24h: 8.6 },
+    { symbol: 'BNB', name: 'BNB', price: 571.8, change24h: 2.8 },
+    { symbol: 'XRP', name: 'Ripple', price: 1.10, change24h: 5.3 }
+  ];
+  return list.map(c => ({
+    ...c,
+    high24h: c.price * 1.04, low24h: c.price * 0.96, volume: 25000000, marketCap: 50,
+    indicators: { rsi: 42, trend: 'Yükseliş', signal: 'AL', confidence: 'Yüksek' },
+    prediction: { score: 45, prediction: 'GÜÇLÜ AL', reasons: ['Yukarı yönlü canlı ivme'] }
+  }));
+};
 
 const Crypto = () => {
   const [cryptoData, setCryptoData] = useState([]);
@@ -8,28 +48,7 @@ const Crypto = () => {
   const [isYahooLive, setIsYahooLive] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchCryptoData = async () => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/crypto/market');
-      if (res.ok) {
-        const data = await res.json();
-        if (Array.isArray(data) && data.length > 0) {
-          setCryptoData(data);
-          setIsYahooLive(true);
-          setIsLoading(false);
-          return;
-        }
-      }
-      throw new Error('Backend route not available');
-    } catch (err) {
-      console.warn('Backend service offline, fetching direct Yahoo Finance stream...');
-      fetchDirectYahooFinance();
-    }
-  };
-
-  const fetchDirectYahooFinance = async () => {
+  const fetchDirectYahooFinance = useCallback(async () => {
     const symbolsMap = [
       { ticker: 'BTC-USD', symbol: 'BTC', name: 'Bitcoin' },
       { ticker: 'ETH-USD', symbol: 'ETH', name: 'Ethereum' },
@@ -96,7 +115,7 @@ const Crypto = () => {
                 ]
               }
             };
-          } catch (e) {
+          } catch {
             return generateMockSingle(item.symbol, item.name);
           }
         })
@@ -104,59 +123,47 @@ const Crypto = () => {
 
       setCryptoData(results);
       setIsYahooLive(true);
-    } catch (e) {
+    } catch {
       setCryptoData(generateMockData());
       setError('Yahoo Finance servisine erişilemedi (Demo modunda çalışıyor)');
     } finally {
       setIsLoading(false);
     }
-  };
+  }, []);
 
-  const calculateRSI = (closes, currentPrice) => {
-    if (!closes || closes.length < 5) return 50;
-    const recent = [...closes.slice(-14), currentPrice];
-    let gains = 0, losses = 0;
-    for (let i = 1; i < recent.length; i++) {
-      const diff = recent[i] - recent[i - 1];
-      if (diff > 0) gains += diff;
-      else losses += Math.abs(diff);
+  const fetchCryptoData = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/crypto/market');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          setCryptoData(data);
+          setIsYahooLive(true);
+          setIsLoading(false);
+          return;
+        }
+      }
+      throw new Error('Backend route not available');
+    } catch {
+      console.warn('Backend service offline, fetching direct Yahoo Finance stream...');
+      await fetchDirectYahooFinance();
     }
-    if (losses === 0) return 100;
-    const rs = (gains / 14) / (losses / 14);
-    return 100 - (100 / (1 + rs));
-  };
-
-  const generateMockSingle = (symbol, name) => {
-    const basePrice = Math.random() * 500 + 10;
-    return {
-      symbol, name, price: basePrice, change24h: Math.random() * 6 - 3,
-      high24h: basePrice * 1.03, low24h: basePrice * 0.97, volume: 5000000, marketCap: 10,
-      indicators: { rsi: 48, trend: 'Nötr', signal: 'BEKLE', confidence: 'Orta' },
-      prediction: { score: 10, prediction: 'NÖTR', reasons: ['Piyasa dengeli'] }
-    };
-  };
-
-  const generateMockData = () => {
-    const list = [
-      { symbol: 'BTC', name: 'Bitcoin', price: 64920, change24h: 8.3 },
-      { symbol: 'ETH', name: 'Ethereum', price: 1947, change24h: 23.9 },
-      { symbol: 'SOL', name: 'Solana', price: 76.5, change24h: 8.6 },
-      { symbol: 'BNB', name: 'BNB', price: 571.8, change24h: 2.8 },
-      { symbol: 'XRP', name: 'Ripple', price: 1.10, change24h: 5.3 }
-    ];
-    return list.map(c => ({
-      ...c,
-      high24h: c.price * 1.04, low24h: c.price * 0.96, volume: 25000000, marketCap: 50,
-      indicators: { rsi: 42, trend: 'Yükseliş', signal: 'AL', confidence: 'Yüksek' },
-      prediction: { score: 45, prediction: 'GÜÇLÜ AL', reasons: ['Yukarı yönlü canlı ivme'] }
-    }));
-  };
+  }, [fetchDirectYahooFinance]);
 
   useEffect(() => {
-    fetchCryptoData();
-    const interval = setInterval(fetchCryptoData, 20000);
-    return () => clearInterval(interval);
-  }, []);
+    const initTimer = setTimeout(() => {
+      void fetchCryptoData();
+    }, 0);
+    const interval = setInterval(() => {
+      void fetchCryptoData();
+    }, 20000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+    };
+  }, [fetchCryptoData]);
 
   const getSignalColor = (prediction) => {
     switch (prediction) {
@@ -167,7 +174,6 @@ const Crypto = () => {
     }
   };
 
-  const topGainers = [...cryptoData].sort((a, b) => b.change24h - a.change24h).slice(0, 3);
   const topSignals = cryptoData.filter(c => c.prediction?.prediction !== 'NÖTR').slice(0, 4);
 
   return (

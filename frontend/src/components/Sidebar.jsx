@@ -16,7 +16,7 @@ import {
   Activity
 } from 'lucide-react';
 
-const Sidebar = ({ activeMenu, setActiveMenu, onNewChat }) => {
+const Sidebar = ({ activeMenu, setActiveMenu }) => {
   const quickActions = [
     { id: 'chat', label: 'AI Workspace Chat', icon: <MessageSquare size={18} /> },
     { id: 'portfolio_prompt', label: 'Portfolio Analytics', icon: <Wallet size={18} />, prompt: 'Show my portfolio' },

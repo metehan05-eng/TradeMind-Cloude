@@ -9,7 +9,6 @@ const PortfolioCard = ({ data }) => {
     totalValue = 148520.50,
     dailyPnL = 3410.25,
     dailyPnLPercent = 2.35,
-    cashBalance = 24500.00,
     riskScore = 'Moderate / Balanced',
     allocations = [
       { name: 'US Equities (Tech/Growth)', value: 52000, percent: 35 },
