@@ -8,3 +8,6 @@ frontend/.env
 .DS_Store
 dist/
 build/
+.venv/
+__pycache__/
+*.pyc
