@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ChevronRight, 
   ChevronLeft, 
@@ -9,32 +9,40 @@ import {
   Gauge
 } from 'lucide-react';
 
-const TRADE_BAROMETER_GROUPS = [
+const INITIAL_BAROMETER_GROUPS = [
   {
     title: 'Döviz Kurları',
     items: [
-      { ticker: 'USD/TRY', price: '₺34.85', change: '+0.18%', up: true, isCost: false },
-      { ticker: 'EUR/TRY', price: '₺36.92', change: '-0.24%', up: false, isCost: false },
-      { ticker: 'GBP/TRY', price: '₺44.15', change: '+0.12%', up: true, isCost: false },
-      { ticker: 'USD/EUR', price: '€0.943', change: '+0.09%', up: true, isCost: false }
+      { ticker: 'USD/TRY', base: 34.85, value: 34.85, prefix: '₺', suffix: '', decimals: 2, changePct: 0.18, up: true, isCost: false },
+      { ticker: 'EUR/TRY', base: 36.92, value: 36.92, prefix: '₺', suffix: '', decimals: 2, changePct: -0.24, up: false, isCost: false },
+      { ticker: 'GBP/TRY', base: 44.15, value: 44.15, prefix: '₺', suffix: '', decimals: 2, changePct: 0.12, up: true, isCost: false },
+      { ticker: 'USD/EUR', base: 0.943, value: 0.943, prefix: '€', suffix: '', decimals: 3, changePct: 0.09, up: true, isCost: false }
     ]
   },
   {
     title: 'Emtia Fiyatları',
     items: [
-      { ticker: 'Altın (Ons)', price: '$2,912.40', change: '+0.65%', up: true, isCost: false },
-      { ticker: 'Brent Petrol', price: '$74.30', change: '-0.92%', up: false, isCost: true },
-      { ticker: 'Bakır (Ton)', price: '$9,185.00', change: '+1.45%', up: true, isCost: true }
+      { ticker: 'Altın (Ons)', base: 2912.4, value: 2912.4, prefix: '$', suffix: '', decimals: 2, changePct: 0.65, up: true, isCost: false },
+      { ticker: 'Brent Petrol', base: 74.3, value: 74.3, prefix: '$', suffix: '', decimals: 2, changePct: -0.92, up: false, isCost: true },
+      { ticker: 'Bakır (Ton)', base: 9185.0, value: 9185.0, prefix: '$', suffix: '', decimals: 2, changePct: 1.45, up: true, isCost: true }
     ]
   },
   {
     title: 'Lojistik Endeksleri',
     items: [
-      { ticker: 'Baltık Kuru Yük (BDI)', price: '1,542 pts', change: '+2.80%', up: true, isCost: true },
-      { ticker: 'Konteyner Navlun', price: '$3,240 / FEU', change: '+4.10%', up: true, isCost: true }
+      { ticker: 'Baltık Kuru Yük (BDI)', base: 1542, value: 1542, prefix: '', suffix: ' pts', decimals: 0, changePct: 2.8, up: true, isCost: true },
+      { ticker: 'Konteyner Navlun', base: 3240, value: 3240, prefix: '$', suffix: ' / FEU', decimals: 0, changePct: 4.1, up: true, isCost: true }
     ]
   }
 ];
+
+const formatBarometerPrice = (item) => {
+  const formatted = item.value.toLocaleString('en-US', {
+    minimumFractionDigits: item.decimals,
+    maximumFractionDigits: item.decimals
+  });
+  return `${item.prefix}${formatted}${item.suffix}`;
+};
 
 const MACRO_INDICATORS = [
   { name: 'AB CBAM Karbon Fiyatı', val: '€68.40 / t', status: '+2.1%', costUp: true },
@@ -46,6 +54,32 @@ const MACRO_INDICATORS = [
 
 const RightSidebar = ({ isOpen, onToggle }) => {
   const [activeTab, setActiveTab] = useState('markets');
+  const [barometerGroups, setBarometerGroups] = useState(INITIAL_BAROMETER_GROUPS);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setBarometerGroups((prevGroups) =>
+        prevGroups.map((group) => ({
+          ...group,
+          items: group.items.map((item) => {
+            // Small random fluctuation between -0.35% and +0.35% per tick
+            const stepPct = (Math.random() - 0.49) * 0.007;
+            const nextVal = Math.max(item.base * 0.94, Math.min(item.base * 1.06, item.value * (1 + stepPct)));
+            const totalPct = ((nextVal - item.base) / item.base) * 100 + (item.changePct >= 0 ? 0.12 : -0.12);
+            const roundedPct = Number(totalPct.toFixed(2));
+            return {
+              ...item,
+              value: Number(nextVal.toFixed(item.decimals)),
+              changePct: roundedPct,
+              up: stepPct >= 0
+            };
+          })
+        }))
+      );
+    }, 3500);
+
+    return () => clearInterval(interval);
+  }, []);
 
   const handleTickerClick = (ticker) => {
     window.dispatchEvent(new CustomEvent('send-chat-prompt', {
@@ -96,12 +130,13 @@ const RightSidebar = ({ isOpen, onToggle }) => {
           {activeTab === 'markets' && (
             <div className="mini-watchlist-list">
               <div className="panel-subtext">İhracat maliyet etkisini görmek için bir veriye tıklayın:</div>
-              {TRADE_BAROMETER_GROUPS.map((group, gIdx) => (
+              {barometerGroups.map((group, gIdx) => (
                 <div key={gIdx} className="barometer-group">
                   <div className="barometer-group-title">{group.title}</div>
                   {group.items.map((item, idx) => {
                     // For trade costs (freight, oil, copper), a price rise is cost pressure (amber/red), a drop is favorable (green)
                     const isFavorable = item.isCost ? !item.up : item.up;
+                    const changeStr = `${item.changePct >= 0 ? '+' : ''}${item.changePct.toFixed(2)}%`;
                     return (
                       <div 
                         key={idx} 
@@ -110,11 +145,11 @@ const RightSidebar = ({ isOpen, onToggle }) => {
                       >
                         <div className="mini-card-left">
                           <span className="mini-ticker">{item.ticker}</span>
-                          <span className="mini-price">{item.price}</span>
+                          <span className="mini-price">{formatBarometerPrice(item)}</span>
                         </div>
                         <div className={`mini-card-right ${isFavorable ? 'trend-up' : 'trend-down'}`}>
                           {item.up ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-                          <span>{item.change}</span>
+                          <span>{changeStr}</span>
                         </div>
                       </div>
                     );

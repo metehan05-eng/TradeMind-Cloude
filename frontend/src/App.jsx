@@ -7,6 +7,7 @@ import RightSidebar from './components/layout/RightSidebar';
 import Settings from './components/Settings';
 import CustomsCalculator from './components/CustomsCalculator';
 import CbamCompliance from './components/CbamCompliance';
+import DocumentAssistant from './components/DocumentAssistant';
 
 const DEMO_USER = { name: 'Demo Exporter', role: 'İhracatçı KOBİ' };
 
@@ -47,6 +48,11 @@ function App() {
           {/* Trade Compliance & CBAM Module */}
           {activeMenu === 'trade_cbam' && (
             <CbamCompliance onRequestAiReport={handleNavigateToChatWithPrompt} />
+          )}
+
+          {/* Document Assistant Module */}
+          {activeMenu === 'doc_assistant' && (
+            <DocumentAssistant onSendToChat={handleNavigateToChatWithPrompt} />
           )}
 
           {/* Standalone Settings if navigated */}

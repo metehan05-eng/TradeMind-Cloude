@@ -15,6 +15,7 @@ import {
   ChevronDown
 } from 'lucide-react';
 import MessageWidgetRenderer from './MessageWidgetRenderer';
+import { calculateCustomsCosts } from '../../utils/customsMath';
 
 const INITIAL_MESSAGES = [
   {
@@ -104,8 +105,24 @@ const ChatContainer = () => {
     }
 
     if (lower.includes('gümrük') || lower.includes('ihraç') || lower.includes('almanya') || lower.includes('maliyet') || lower.includes('vergi')) {
+      const qtyMatch = prompt.match(/(\d+)\s*(adet|birim|unit)?/i);
+      const parsedQty = qtyMatch ? parseInt(qtyMatch[1], 10) : 100;
+      const country = lower.includes('abd') ? 'ABD' : lower.includes('ingiltere') ? 'İngiltere' : lower.includes('bae') ? 'BAE' : 'Almanya';
+      const category = lower.includes('elektronik') ? 'Elektronik' : lower.includes('makine') ? 'Makine' : lower.includes('gıda') ? 'Gıda' : 'Tekstil';
+
+      const calc = calculateCustomsCosts({
+        country,
+        category,
+        hsCode: '6204.62.00',
+        unitPrice: 45,
+        quantity: parsedQty,
+        grossWeight: Math.round(parsedQty * 0.8)
+      });
+
       return {
-        text: "🛃 **Gümrük & Vergi Hesaplama Özeti:**\n\nElbette, **Almanya**'ya **Tekstil** ihracatı (GTİP: 6204.62.00 • 500 adet • Birim: $25 • 350 kg) için hesaplama detayları:\n\n• **Gümrük Vergisi:** %12 ($1,643)\n• **KDV / VAT:** %19 ($2,913)\n• **Tahmini Navlun Maliyeti:** $1,190\n• **Toplam İthalat Maliyeti:** **$18,246**\n• **Önerilen Satış Fiyatı (%20 Kâr Marjı ile):** **$21,895** (Birim: $43.79)\n\nSol menüdeki **Customs Calculator** sekmesinden farklı ülke, kategori ve miktarlarla anlık simülasyon yapabilirsiniz."
+        text: `🛃 **Customs Calculator** arka planda çalıştırıldı — **${calc.country}** pazarına **${calc.quantity} adet ${calc.category}** ihracatı için hesaplanan maliyet ve fiyatlandırma özeti:`,
+        widgetType: 'customs_summary',
+        widgetData: calc
       };
     }
 
@@ -115,9 +132,29 @@ const ChatContainer = () => {
       };
     }
 
-    if (lower.includes('teklif') || lower.includes('e-posta') || lower.includes('belge')) {
+    if (lower.includes('teklif') || lower.includes('e-posta') || lower.includes('belge') || lower.includes('proforma')) {
+      const calc = calculateCustomsCosts({
+        country: 'Almanya',
+        category: 'Tekstil',
+        hsCode: '6204.62.00',
+        unitPrice: 45,
+        quantity: 100,
+        grossWeight: 180
+      });
+
       return {
-        text: "✉️ **Taslak Fiyat Teklifi E-postası (CIF Hamburg):**\n\n**Konu:** Export Quotation – 100 Units (CIF Hamburg / Incoterms 2020)\n\nSayın [Müşteri Adı],\n\nTalebinize istinaden 100 adet ürünümüz için **CIF Hamburg** teslim şekliyle birim fiyatımız **$480.00**, toplam teklif tutarımız **$48,000.00** olarak hazırlanmıştır. ATR.1 dolaşım belgesi kapsamında AB gümrük vergisi %0 uygulanacaktır. Teslim süresi sipariş onayından itibaren 14 iş günüdür.\n\nSaygılarımızla,\nTradeMind İhracat Ekibi"
+        text: "✉️ **Taslak Fiyat Teklifi E-postası (CIF Hamburg):**\n\n**Konu:** Export Quotation & Proforma Invoice – 100 Units (CIF Hamburg)\n\nSayın [Müşteri Adı],\n\nTalebinize istinaden 100 adet ürünümüz için **CIF Hamburg (Incoterms 2020)** teslim şekliyle hazırlanan fiyat teklifimiz ve Proforma Fatura özetimiz aşağıdadır. ATR.1 dolaşım belgesi ile gümrük süreci hızlandırılacaktır.\n\nSaygılarımızla,\nTradeMind İhracat Ekibi",
+        widgetType: 'proforma_summary',
+        widgetData: {
+          invoiceNo: 'PI-2026-0418',
+          buyer: 'Nordic Trade GmbH (Hamburg, Almanya)',
+          product: 'Endüstriyel Tekstil Ürünü (GTİP: 6204.62.00)',
+          quantity: '100 Adet',
+          fobTotal: calc.goodsValue,
+          freightCost: calc.freightCost,
+          customsDuty: calc.dutyAmount,
+          totalCif: calc.cifValue
+        }
       };
     }
 

@@ -4,6 +4,8 @@ import TickerChartCard from './generative/TickerChartCard';
 import WatchlistWidget from './generative/WatchlistWidget';
 import CrisisScenarioCard from './generative/CrisisScenarioCard';
 import ArbitrageCard from './generative/ArbitrageCard';
+import CustomsSummaryCard from './generative/CustomsSummaryCard';
+import ProformaInvoiceCard from './generative/ProformaInvoiceCard';
 
 /**
  * MessageWidgetRenderer
@@ -17,6 +19,12 @@ const MessageWidgetRenderer = ({ widgetType, widgetData }) => {
     case 'portfolio':
     case 'portfolio_card':
       return <TradeFinancialOverviewCard data={widgetData} />;
+
+    case 'customs_summary':
+      return <CustomsSummaryCard data={widgetData} />;
+
+    case 'proforma_summary':
+      return <ProformaInvoiceCard data={widgetData} />;
 
     case 'ticker_chart':
     case 'chart':

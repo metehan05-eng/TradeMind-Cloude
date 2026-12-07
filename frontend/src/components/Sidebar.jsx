@@ -20,7 +20,7 @@ const Sidebar = ({ activeMenu, setActiveMenu }) => {
     { id: 'cash_flow', label: 'Cash Flow Forecast', icon: <Wallet size={18} />, targetMenu: 'chat', prompt: 'Bu ayki nakit akışımı özetle' },
     { id: 'customs_duty', label: 'Customs Calculator', icon: <Calculator size={18} />, targetMenu: 'customs_duty' },
     { id: 'trade_cbam', label: 'Trade Compliance & CBAM', icon: <Leaf size={18} />, targetMenu: 'trade_cbam' },
-    { id: 'doc_assistant', label: 'Document Assistant', icon: <FileText size={18} />, targetMenu: 'chat', prompt: 'Müşterime fiyat teklifi e-postası yaz' },
+    { id: 'doc_assistant', label: 'Document Assistant', icon: <FileText size={18} />, targetMenu: 'doc_assistant' },
     { id: 'market_barometer', label: 'Market Barometer', icon: <Globe2 size={18} />, targetMenu: 'chat', prompt: 'Güncel döviz kurları, emtia ve lojistik endekslerini özetle' },
   ];
 
